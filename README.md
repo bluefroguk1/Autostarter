@@ -17,7 +17,8 @@ Plugin for OBS Studio that automatically launches and quits programs alongside O
   - 🔄 Per-app auto-close when OBS exits
   - ⏱️ Ordered launches with optional delays
   - ⌨️ Command-line arguments for executables and shortcuts
-  - 🔎 Search shortcuts from the Windows Start menu
+  - 🔎 Pick apps from the Start menu and installed Microsoft Store apps
+  - ↕️ Drag to reorder apps in the list
   - 💬 Optional launch confirmation dialog
 - 🎮 Launch and quit programs directly from OBS
 - 💻 Command line support (`--autostarter "loadoutname"`)
@@ -38,7 +39,7 @@ Plugin for OBS Studio that automatically launches and quits programs alongside O
 - 💬 Added launch confirmation option
 - 🔧 More configuration options
 - 🛠️ Full process management with proper termination
-- 🔍 Prevents duplicate programm launches
+- 🔍 Prevents duplicate program launches
 - ⚡ Faster startup and response times
 - 🖥️ Modern UI with better usability
 
@@ -63,17 +64,18 @@ Start OBS and open **Tools → Autostarter**. See the [OBS plugin directory guid
 2. Go to Tools → Autostarter
 3. Check Enable Autostarter
 4. Create a new loadout or use the default one
-5. Use **Start Menu…** to search shortcuts from your account and the shared Start menu, or **Browse Files…** to select a file directly.
-6. Set the order with **Move Up** and **Move Down**, and configure each program's delay, arguments and auto-close settings.
-7. Save your settings
+5. Click **Add App** to search your Start menu shortcuts and installed Microsoft Store apps, or **Browse Files** to select a file directly.
+6. Set the order by dragging an app or using its ↑ and ↓ buttons. Set each app's delay, arguments, minimized and auto-close options in its row, and remove an app with ✕.
+7. Click **Save**. If you close the window with unsaved changes, Autostarter asks whether to save or discard them.
 
 ## Configuration
 
 - **Loadouts**: Create multiple program groups for different scenarios
 - **Launch order.** Apps start from top to bottom. A delay applies before that app's launch, measured from the previous launch attempt. For example, put A first at `0 s` and B second at `5 s`. A delay does not check whether A has finished loading. **Quit Apps** or OBS shutdown cancels pending launches.
-- **Arguments.** Use **Args…** and enter only the arguments, such as `--profile "My Profile"`. For a shortcut targeting an executable, these are appended to its existing arguments and its working directory is preserved.
-- **Auto-close.** Enable **Auto-close on OBS exit**, then check **Auto-close** for the apps you want closed. Per-app choices are captured when each app is launched. Autostarter closes only the executable processes it started and their tracked descendants. Shortcuts handed directly to Windows and other files can open in an existing application, so their processes cannot be tracked. The Start menu picker lists file-based shortcuts, so some Store apps may be missing.
-- **Launch prompt and minimized windows.** Choose **Ask on launch** for a loadout prompt and **Minimized** for individual apps. Windows apps can override the requested window state.
+- **Arguments.** Use **Args** and enter only the arguments, such as `--profile "My Profile"`. For a shortcut targeting an executable, these are appended to its existing arguments and its working directory is preserved.
+- **Auto-close.** Enable **Auto-close on OBS exit**, then check **Auto-close** for the apps you want closed. Per-app choices are captured when each app is launched. Autostarter closes only the executable processes it started and their tracked descendants. Microsoft Store apps are tracked by their process id. Shortcuts handed directly to Windows and other files can open in an existing application, so their processes cannot be tracked, and those apps have no Auto-close or Args options.
+- **Add App list.** The list hides uninstallers, help files and web links. Tick **Also show uninstallers, help files and web links** to see them. The first scan runs in the background and is cached until OBS restarts.
+- **Launch prompt and minimized windows.** Choose **Ask on launch** for a loadout prompt and **Minimized** for individual apps. Many apps ignore a request to start minimized, so Autostarter keeps minimizing an app's windows for a few seconds after it starts. After that the window is left alone, so you can restore it.
 - **Command Line**: 
   Start OBS with a specific loadout using:
   ```
