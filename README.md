@@ -4,6 +4,8 @@
 </p>
 </br>
 
+> **Unofficial build.** This fork adds OBS Studio 33 support and new launch controls, submitted upstream as [DaviBe92/Autostarter#12](https://github.com/DaviBe92/Autostarter/pull/12). Until that is merged, download ready-made packages from this fork's [Releases](https://github.com/bluefroguk1/Autostarter/releases).
+
 Plugin for OBS Studio that automatically launches and quits programs alongside OBS. Perfect for streamers and content creators who need to start multiple applications when beginning their streaming or recording sessions.
 
 
@@ -51,7 +53,7 @@ Plugin for OBS Studio that automatically launches and quits programs alongside O
 
 ## Installation
 
-Close OBS Studio before installing or updating Autostarter. Download the Windows x64 package for your setup.
+Close OBS Studio before installing or updating Autostarter. Download the Windows x64 package for your setup from this fork's [Releases](https://github.com/bluefroguk1/Autostarter/releases).
 
 - **OBS Studio 33 or later.** Extract the ZIP ending in `-obs33.zip` into `C:\ProgramData\obs-studio\plugins`. The DLL should be at `C:\ProgramData\obs-studio\plugins\autostarter\autostarter.dll`. For a portable OBS 33 installation, extract it into the `plugins` folder in your portable OBS root.
 - **OBS Studio 30–32 or AshuraStrike's Plugin Manager.** Use the Windows ZIP without the `-obs33` suffix. Extract it into the OBS installation folder or import it into the manager. The archive contains `obs-plugins/64bit/autostarter.dll` in the layout that manager expects. OBS 33 reports this layout as legacy.
