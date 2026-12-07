@@ -37,9 +37,13 @@ The script exits with code 0 when every check passes. If you run `Package-Window
 
 These need the settings window, so they are not automated:
 
-1. **Tools → Autostarter** opens, and the plug-in manager does not mark Autostarter as Legacy.
-2. **Start Menu…** lists shortcuts, search filters the list, and double-click adds an app.
-3. **Browse Files…**, **Move Up**, **Move Down**, **Remove**, **Args…**, the delay box, and the Minimized and Auto-close boxes all update the list. **Save** keeps the changes after an OBS restart, and **Close** without saving discards them.
-4. **Ask on launch** shows the loadout prompt at startup. Launch starts the apps and Skip doesn't.
-5. **Quit Apps** during a pending delay cancels the remaining launches.
-6. An app that was already running before OBS started is left open when OBS exits.
+1. **Tools → Autostarter** opens, the window is not clipped (every row control is visible), and the plug-in manager does not mark Autostarter as Legacy.
+2. **Add App** lists Start menu shortcuts and Microsoft Store apps, with icons. Search filters the list, and ticking **Also show uninstallers, help files and web links** shows more entries. The first click does not freeze OBS (the list fills in after a few seconds), and opening it again shows the list straight away.
+3. Add a Store app (for example Calculator) and a normal `.exe` (**Browse Files**). Reorder them by dragging and with the up and down buttons, and remove one with the X button.
+4. The **Delay** box, **Args** button, **Minimized** and **Auto-close** boxes update the row. Args is not available for Store apps. Check that the argument reaches the app.
+5. Closing the window with unsaved changes asks **Save**, **Discard** or **Cancel**, and each does the right thing. After Save, restart OBS and check the list is unchanged.
+6. **Ask on launch** shows the loadout prompt at startup. Launch starts the apps and Skip doesn't.
+7. **Launch Apps** starts the apps in order. An app with **Minimized** ticked ends up minimized, even if it restores its own window after starting.
+8. **Quit Apps** during a pending delay cancels the remaining launches.
+9. With **Auto-close on OBS exit** ticked, the apps with Auto-close ticked (including a Store app) close when OBS exits. An app with Auto-close unticked stays open, and so does an app that was already running before OBS started.
+10. Running the installer a second time keeps your settings and does not duplicate the plugin. Uninstalling removes the plugin folder and leaves other plugins alone.
