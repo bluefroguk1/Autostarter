@@ -69,6 +69,10 @@ function(set_target_properties_plugin target)
   check_uuid(${_windowsAppUUID} valid_uuid)
   if(NOT valid_uuid)
     message(FATAL_ERROR "Specified Windows package UUID is not a valid UUID value: ${_windowsAppUUID}")
+  elseif(_windowsAppUUID STREQUAL "00000000-0000-0000-0000-000000000000")
+    # The installer uses this as its Inno Setup AppId. The template placeholder is shared by every plugin
+    # that left it unchanged, which makes their installers overwrite each other's uninstall entries.
+    message(FATAL_ERROR "uuids.windowsApp in buildspec.json is still the placeholder value. Set it to a unique UUID.")
   else()
     set(UUID_APP ${_windowsAppUUID})
   endif()
