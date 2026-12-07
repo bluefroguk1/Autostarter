@@ -4,6 +4,12 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/common/bootstrap.cmake" NO_POLICY_SCO
 
 project(${_name} VERSION ${_version})
 
+# Display version for the Plug-in Manager and installer; the numeric version above is needed for the DLL resource.
+string(JSON PLUGIN_VERSION_LABEL ERROR_VARIABLE _label_error GET ${buildspec} versionLabel)
+if(_label_error OR NOT PLUGIN_VERSION_LABEL)
+  set(PLUGIN_VERSION_LABEL ${PROJECT_VERSION})
+endif()
+
 option(ENABLE_FRONTEND_API "Use obs-frontend-api for UI functionality" ON)
 option(ENABLE_QT "Use Qt functionality" ON)
 
