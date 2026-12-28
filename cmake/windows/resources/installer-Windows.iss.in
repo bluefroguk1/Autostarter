@@ -17,6 +17,9 @@ AppUpdatesURL={#MyAppURL}
 ; OBS 33+ plugin location; Program Files\obs-plugins stops loading in OBS 34
 DefaultDirName={commonappdata}\obs-studio\plugins
 DisableDirPage=yes
+; The uninstaller runs elevated, so keep it where only administrators can write. A standard user
+; can own the plugins folder under ProgramData and replace anything in it.
+UninstallFilesDir={autopf}\obs-autostarter-uninstall
 DefaultGroupName={#MyAppName}
 ; Local default only: CI overrides the name with iscc /F (see Package-Windows.ps1)
 OutputBaseFilename={#MyAppName}-@CMAKE_PROJECT_VERSION@-Windows-Installer

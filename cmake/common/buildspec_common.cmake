@@ -153,22 +153,40 @@ function(_check_dependencies)
       set(url ${url}/${version}/${file})
     endif()
 
-    if(NOT EXISTS "${dependencies_dir}/${file}")
+    set(archive "${dependencies_dir}/${file}")
+    string(TOLOWER "${hash}" expected_hash)
+
+    # An archive that is already there may be partial or tampered with, so it is checked on every run
+    if(EXISTS "${archive}")
+      file(SHA256 "${archive}" actual_hash)
+      if(NOT actual_hash STREQUAL expected_hash)
+        message(WARNING "${file} does not match its expected SHA256. Downloading it again.")
+        file(REMOVE "${archive}")
+        if(destination)
+          file(REMOVE_RECURSE "${dependencies_dir}/${destination}")
+        endif()
+      endif()
+    endif()
+
+    if(NOT EXISTS "${archive}")
       message(STATUS "Downloading ${url}")
-      file(
-        DOWNLOAD "${url}" "${dependencies_dir}/${file}"
-        STATUS download_status
-        EXPECTED_HASH SHA256=${hash})
+      file(DOWNLOAD "${url}" "${archive}" STATUS download_status TLS_VERIFY ON)
 
       list(GET download_status 0 error_code)
       list(GET download_status 1 error_message)
       if(error_code GREATER 0)
         message(STATUS "Downloading ${url} - Failure")
+        file(REMOVE "${archive}")
         message(FATAL_ERROR "Unable to download ${url}, failed with error: ${error_message}")
-        file(REMOVE "${dependencies_dir}/${file}")
-      else()
-        message(STATUS "Downloading ${url} - done")
       endif()
+
+      # Checked here instead of with EXPECTED_HASH, which stops the run and leaves the rejected file behind
+      file(SHA256 "${archive}" actual_hash)
+      if(NOT actual_hash STREQUAL expected_hash)
+        file(REMOVE "${archive}")
+        message(FATAL_ERROR "SHA256 mismatch for ${url}: expected ${expected_hash}, got ${actual_hash}")
+      endif()
+      message(STATUS "Downloading ${url} - done")
     endif()
 
     if(NOT EXISTS "${dependencies_dir}/${destination}")

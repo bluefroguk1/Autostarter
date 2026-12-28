@@ -39,6 +39,9 @@ function Install-BuildDependencies {
 
         $Prefixes.GetEnumerator() | ForEach-Object {
             $Prefix = $_.value
+            # Some variables are unset (ProgramFiles(arm) on x64). An empty prefix would put a folder in
+            # the drive root, which other users may be able to create, at the front of PATH.
+            if ( ! $Prefix ) { return }
             $FullPath = "${Prefix}\${Path}"
             if ( ( Test-Path $FullPath  ) -and ! ( $Paths -contains $FullPath ) ) {
                 $Paths = @($FullPath) + $Paths
