@@ -253,13 +253,13 @@ ProgramListItem::ProgramListItem(const QString &path, const Program &program,
 		icon = FileIcon(path);
 	}
 
-	iconLabel = new QLabel(this);
+	auto *iconLabel = new QLabel(this);
 	iconLabel->setFixedSize(kIconSize, kIconSize);
 	iconLabel->setScaledContents(true);
 	if (!icon.isNull())
 		iconLabel->setPixmap(icon.pixmap(kIconSize * 2, kIconSize * 2));
 
-	pathLabel = new QLabel(displayName, this);
+	auto *pathLabel = new QLabel(displayName, this);
 	pathLabel->setToolTip(shellApp ? displayName + "\nDrag to reorder" : path + "\nDrag to reorder");
 	pathLabel->setMinimumWidth(80);
 	pathLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -321,7 +321,7 @@ ProgramListItem::ProgramListItem(const QString &path, const Program &program,
 	layout->addWidget(removeButton);
 }
 
-SettingsWidget *settings_instance = nullptr;
+static SettingsWidget *settings_instance = nullptr;
 
 SettingsWidget::SettingsWidget(QWidget *parent) : QWidget(parent)
 {
@@ -334,12 +334,12 @@ SettingsWidget::SettingsWidget(QWidget *parent) : QWidget(parent)
 
 	enableCheckbox = new QCheckBox("Enable Autostarter", this);
 
-	loadoutLabel = new QLabel("Loadout:", this);
-	loadoutLayout = new QHBoxLayout();
+	auto *loadoutLabel = new QLabel("Loadout:", this);
+	auto *loadoutLayout = new QHBoxLayout();
 	loadoutLayout->addWidget(loadoutLabel);
 	loadoutCombo = new QComboBox(this);
-	addLoadoutButton = new QPushButton("Add", this);
-	removeLoadoutButton = new QPushButton("Remove", this);
+	auto *addLoadoutButton = new QPushButton("Add", this);
+	auto *removeLoadoutButton = new QPushButton("Remove", this);
 	addLoadoutButton->setMinimumWidth(80);
 	removeLoadoutButton->setMinimumWidth(80);
 
@@ -387,7 +387,7 @@ SettingsWidget::SettingsWidget(QWidget *parent) : QWidget(parent)
 		});
 
 	auto buttonLayout = new QHBoxLayout();
-	addProgramButton = new QPushButton("Browse Files", this);
+	auto *addProgramButton = new QPushButton("Browse Files", this);
 	auto *addAppButton = new QPushButton("Add App", this);
 	buttonLayout->addWidget(addAppButton);
 	buttonLayout->addWidget(addProgramButton);
@@ -410,22 +410,22 @@ SettingsWidget::SettingsWidget(QWidget *parent) : QWidget(parent)
 	mainLayout->addSpacing(10);
 
 	auto launchLayout = new QHBoxLayout();
-	launchButton = new QPushButton("Launch Apps", this);
-	quitButton = new QPushButton("Quit Apps", this);
+	auto *launchButton = new QPushButton("Launch Apps", this);
+	auto *quitButton = new QPushButton("Quit Apps", this);
 	launchLayout->addWidget(launchButton);
 	launchLayout->addWidget(quitButton);
 	mainLayout->addLayout(launchLayout);
 
 	auto actionLayout = new QHBoxLayout();
-	saveButton = new QPushButton("Save", this);
-	closeButton = new QPushButton("Close", this);
+	auto *saveButton = new QPushButton("Save", this);
+	auto *closeButton = new QPushButton("Close", this);
 	actionLayout->addWidget(saveButton);
 	actionLayout->addWidget(closeButton);
 	mainLayout->addLayout(actionLayout);
 
 	mainLayout->addSpacing(10);
 
-	versionLabel = new QLabel(
+	auto *versionLabel = new QLabel(
 		"<a href=\"" + QString::fromStdString(Constants::GITHUB_URL) + "\">" +
 		QString::fromStdString(Constants::VERSION_STRING) + "</a>", this);
 	versionLabel->setOpenExternalLinks(true);
@@ -435,14 +435,14 @@ SettingsWidget::SettingsWidget(QWidget *parent) : QWidget(parent)
 	connect(saveButton, &QPushButton::clicked, this,
 		&SettingsWidget::onSave);
 	connect(closeButton, &QPushButton::clicked, this,
-		&SettingsWidget::onClose);
+		&QWidget::close);
 	connect(addProgramButton, &QPushButton::clicked, this,
 		&SettingsWidget::onAddProgram);
 	connect(addAppButton, &QPushButton::clicked, this, &SettingsWidget::onAddStartMenuProgram);
 	connect(launchButton, &QPushButton::clicked, this,
 		&SettingsWidget::onLaunchApps);
 	connect(quitButton, &QPushButton::clicked, this,
-		&SettingsWidget::onQuitApps);
+		[] { AutoStarter::QuitPrograms(); });
 
 	// Load initial values from config
 	enableCheckbox->setChecked(config.enabled);
@@ -553,11 +553,6 @@ void SettingsWidget::closeEvent(QCloseEvent *event)
 		}
 	}
 	QWidget::closeEvent(event);
-}
-
-void SettingsWidget::onClose()
-{
-	close();
 }
 
 void SettingsWidget::onAddProgram()
@@ -677,22 +672,20 @@ void SettingsWidget::addProgram(const QString &filename)
 		return;
 	}
 
-	if (auto *loadout = draft.GetLoadout(loadoutCombo->currentText().toStdString())) {
-		Program program;
-		program.path = file.absolutePath().toStdString();
-		program.executable = file.fileName().toStdString();
-		loadout->programs.push_back(std::move(program));
-		UpdateProgramList();
-		programsList->setCurrentRow(programsList->count() - 1);
-	}
+	appendProgram(file.absolutePath(), file.fileName());
 }
 
 void SettingsWidget::addShellApp(const QString &id)
 {
+	appendProgram(kShellAppsPath, id);
+}
+
+void SettingsWidget::appendProgram(const QString &path, const QString &executable)
+{
 	if (auto *loadout = draft.GetLoadout(loadoutCombo->currentText().toStdString())) {
 		Program program;
-		program.path = kShellAppsPath.toStdString();
-		program.executable = id.toStdString();
+		program.path = path.toStdString();
+		program.executable = executable.toStdString();
 		loadout->programs.push_back(std::move(program));
 		UpdateProgramList();
 		programsList->setCurrentRow(programsList->count() - 1);
@@ -726,17 +719,10 @@ void SettingsWidget::onLaunchApps()
 		AutoStarter::LaunchPrograms(*loadout);
 }
 
-void SettingsWidget::onQuitApps()
-{
-	// Trigger quitting launched apps
-	AutoStarter::QuitPrograms();
-}
-
 void SettingsWidget::UpdateProgramList()
 {
 	programsList->clear();
-	auto &config = draft;
-	if (Loadout *loadout = config.GetLoadout(
+	if (Loadout *loadout = draft.GetLoadout(
 		    loadoutCombo->currentText().toStdString())) {
 		const int count = static_cast<int>(loadout->programs.size());
 		for (int index = 0; index < count; ++index) {
@@ -817,8 +803,7 @@ void SettingsWidget::onAddLoadoutClicked()
 			return;
 		}
 
-		auto &config = draft;
-		if (config.AddLoadout(nameField->text().toStdString())) {
+		if (draft.AddLoadout(nameField->text().toStdString())) {
 			loadoutCombo->addItem(nameField->text());
 			loadoutCombo->setCurrentText(nameField->text());
 			dialog.accept();
@@ -847,14 +832,13 @@ void SettingsWidget::onRemoveLoadoutClicked()
 	confirm.setDefaultButton(QMessageBox::Cancel);
 
 	if (confirm.exec() == QMessageBox::Yes) {
-		auto &config = draft;
-		config.RemoveLoadout(currentLoadout.toStdString());
+		draft.RemoveLoadout(currentLoadout.toStdString());
 		loadoutCombo->removeItem(loadoutCombo->currentIndex());
 		// If no loadouts left, create a default one
-		if (config.loadouts.empty()) {
-			config.InitDefaultLoadout();
+		if (draft.loadouts.empty()) {
+			draft.InitDefaultLoadout();
 			loadoutCombo->addItem(QString::fromStdString(
-				config.loadouts[0].name));
+				draft.loadouts[0].name));
 		}
 	}
 }

@@ -106,15 +106,18 @@ bool IsProcessRunning(const std::vector<PROCESSENTRY32W> &entries, const std::ws
 	return false;
 }
 
+// False if Windows won't tell.
+bool JobIsEmpty(HANDLE job)
+{
+	JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info{};
+	return QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &info, sizeof(info), nullptr) &&
+	       info.ActiveProcesses == 0;
+}
+
 bool IsActive(const LaunchedProgram &program)
 {
-	if (program.job) {
-		JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info{};
-		if (QueryInformationJobObject(program.job.get(), JobObjectBasicAccountingInformation,
-					      &info, sizeof(info), nullptr))
-			return info.ActiveProcesses > 0;
-		return true;
-	}
+	if (program.job)
+		return !JobIsEmpty(program.job.get());
 	return WaitForSingleObject(program.process.get(), 0) != WAIT_OBJECT_0;
 }
 
@@ -282,13 +285,7 @@ void MinimizeWhenShown(Handle process, Handle job, DWORD processId)
 		EnumWindows(MinimizeAppWindow, reinterpret_cast<LPARAM>(watch.get()));
 		// Stop after 20 seconds, or once the app is gone.
 		const bool gone = watch->process && WaitForSingleObject(watch->process.get(), 0) == WAIT_OBJECT_0 &&
-				  (!watch->job || [&] {
-					  JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info{};
-					  return QueryInformationJobObject(watch->job.get(),
-									   JobObjectBasicAccountingInformation, &info,
-									   sizeof(info), nullptr) &&
-						 info.ActiveProcesses == 0;
-				  }());
+				  (!watch->job || JobIsEmpty(watch->job.get()));
 		if (++watch->ticks >= 100 || gone) {
 			timer->stop();
 			timer->deleteLater();

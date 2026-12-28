@@ -30,7 +30,7 @@ LaunchWidget::LaunchWidget(QWidget *parent) : QDialog(parent)
 
     // Setup loadout selection controls
     auto loadoutLayout = new QHBoxLayout();
-    loadoutTitle = new QLabel("Loadout:", this);
+    auto loadoutTitle = new QLabel("Loadout:", this);
     loadoutCombo = new QComboBox(this);
     loadoutLayout->addWidget(loadoutTitle);
     loadoutLayout->addWidget(loadoutCombo);
@@ -38,8 +38,8 @@ LaunchWidget::LaunchWidget(QWidget *parent) : QDialog(parent)
 
     // Setup action buttons
     auto buttonLayout = new QHBoxLayout();
-    launchButton = new QPushButton("Launch", this);
-    cancelButton = new QPushButton("Skip", this);
+    auto launchButton = new QPushButton("Launch", this);
+    auto cancelButton = new QPushButton("Skip", this);
 
     buttonLayout->addWidget(launchButton);
     buttonLayout->addWidget(cancelButton);
@@ -49,7 +49,7 @@ LaunchWidget::LaunchWidget(QWidget *parent) : QDialog(parent)
     connect(launchButton, &QPushButton::clicked, this,
         &LaunchWidget::onLaunchClicked);
     connect(cancelButton, &QPushButton::clicked, this,
-        &LaunchWidget::onCancelClicked);
+        &QDialog::reject);
 }
 
 void LaunchWidget::onLaunchClicked()
@@ -61,11 +61,6 @@ void LaunchWidget::onLaunchClicked()
     // Launch the applications
     AutoStarter::LaunchPrograms(loadoutCombo->currentText().toStdString());
     accept();
-}
-
-void LaunchWidget::onCancelClicked()
-{
-    reject();
 }
 
 void launch_widget_create()

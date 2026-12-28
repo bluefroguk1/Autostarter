@@ -13,21 +13,6 @@ function Log-Debug {
     }
 }
 
-function Log-Verbose {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory,ValueFromPipeline)]
-        [ValidateNotNullOrEmpty()]
-        [string[]] $Message
-    )
-
-    Process {
-        foreach($m in $Message) {
-            Write-Verbose $m
-        }
-    }
-}
-
 function Log-Warning {
     [CmdletBinding()]
     param(
@@ -39,21 +24,6 @@ function Log-Warning {
     Process {
         foreach($m in $Message) {
             Write-Warning "$(if ( $env:CI -ne $null ) { '::warning::' })$m"
-        }
-    }
-}
-
-function Log-Error {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory,ValueFromPipeline)]
-        [ValidateNotNullOrEmpty()]
-        [string[]] $Message
-    )
-
-    Process {
-        foreach($m in $Message) {
-            Write-Error "$(if ( $env:CI -ne $null ) { '::error::' })$m"
         }
     }
 }
@@ -125,25 +95,3 @@ function Log-Status {
         }
     }
 }
-
-function Log-Output {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory,ValueFromPipeline)]
-        [ValidateNotNullOrEmpty()]
-        [string[]] $Message
-    )
-
-    Process {
-        if ( ! ( $script:Quiet ) ) {
-            $StageName = $( if ( $script:StageName -ne $null ) { $script:StageName } else { '' })
-            $Icon = ''
-
-            foreach($m in $Message) {
-                Write-Output "  ${StageName} $($Icon.PadRight(5)) ${m}"
-            }
-        }
-    }
-}
-
-$Columns = (Get-Host).UI.RawUI.WindowSize.Width - 5

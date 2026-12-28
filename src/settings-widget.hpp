@@ -31,16 +31,6 @@ public:
 	QToolButton *upButton;
 	QToolButton *downButton;
 	QToolButton *removeButton;
-
-private:
-	/**
-	 * @brief Application icon shown at the left of the row.
-	 */
-	QLabel *iconLabel;
-	/**
-	 * @brief Label that displays the program's name.
-	 */
-	QLabel *pathLabel;
 };
 
 /**
@@ -72,18 +62,8 @@ private:
 	QCheckBox *enableCheckbox;
 	QComboBox *loadoutCombo;
 	QListWidget *programsList;
-	QPushButton *addProgramButton;
 	QCheckBox *askToLaunchCheckbox;
 	QCheckBox *autocloseCheckbox;
-	QPushButton *saveButton;
-	QPushButton *closeButton;
-	QPushButton *launchButton;
-	QLabel *versionLabel;
-	QPushButton *quitButton;
-	QLabel *loadoutLabel;
-	QHBoxLayout *loadoutLayout;
-	QPushButton *addLoadoutButton;
-	QPushButton *removeLoadoutButton;
 
 	/**
 	 * @brief Updates the program list according to the selected loadout.
@@ -91,6 +71,7 @@ private:
 	void UpdateProgramList();
 	void addProgram(const QString &filename);
 	void addShellApp(const QString &id);
+	void appendProgram(const QString &path, const QString &executable);
 	void removeProgram(int row);
 	void moveProgram(int row, int offset);
 	void onAddStartMenuProgram();
@@ -114,17 +95,10 @@ private slots:
 	 */
 	void onSave();
 	/**
-	 * @brief Close the settings window without saving.
-	 */
-	void onClose();
-	/**
 	 * @brief Add a new program to the currently selected loadout.
 	 */
 	void onAddProgram();
 	void onLaunchApps();
-	void onQuitApps();
 	void onAddLoadoutClicked();
 	void onRemoveLoadoutClicked();
 };
-
-extern SettingsWidget *settings_instance;

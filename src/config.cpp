@@ -7,19 +7,12 @@
 #include <QSaveFile>
 #include <algorithm>
 
-/**
- * @brief Returns the singleton instance of PluginConfig
- */
 PluginConfig& PluginConfig::Get()
 {
     static PluginConfig instance;
     return instance;
 }
 
-/**
- * @brief Constructs the path to the config file
- * @return QString containing the full path to config.json
- */
 QString PluginConfig::GetConfigPath()
 {
 	char *config_dir = obs_module_config_path("");
@@ -72,16 +65,9 @@ void PluginConfig::Load()
 
 bool PluginConfig::AddLoadout(const std::string &name)
 {
-	Loadout loadout;
-	loadout.name = name;
-	// Check if loadout with the same name already exists
-	if (std::find_if(loadouts.begin(), loadouts.end(),
-			 [&name](const Loadout &l) {
-				 return l.name == name;
-			 }) != loadouts.end()) {
+	if (GetLoadout(name))
 		return false;
-	}
-	loadouts.push_back(loadout);
+	loadouts.push_back({name, {}});
 	return true;
 }
 
@@ -105,7 +91,5 @@ Loadout *PluginConfig::GetLoadout(const std::string &name)
 
 void PluginConfig::InitDefaultLoadout()
 {
-	Loadout loadout;
-	loadout.name = "Default";
-	loadouts.push_back(loadout);
+	loadouts.push_back({"Default", {}});
 }

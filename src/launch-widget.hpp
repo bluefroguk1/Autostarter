@@ -10,8 +10,6 @@
  */
 
 #include <QtWidgets/QDialog>
-#include <QPushButton>
-#include <QLabel>
 #include <QComboBox>
 #include <obs-module.h>
 
@@ -38,17 +36,6 @@ private slots:
      * Saves the selected loadout and launches its applications
      */
     void onLaunchClicked();
-
-    /**
-     * @brief Handles the Skip button click
-     * Closes the dialog without launching anything
-     */
-    void onCancelClicked();
-
-private:
-    QLabel *loadoutTitle;
-    QPushButton *launchButton;
-    QPushButton *cancelButton;
 };
 
 /**
