@@ -61,3 +61,4 @@ These need the settings window, so they are not automated:
 13. Closing OBS with unsaved changes in the settings window asks **Save** or **Discard**.
 14. With invalid JSON in `config.json`, OBS starts with a Default loadout and `config.json.bad` holds the old content.
 15. The installer refuses to run when OBS 32 or older is installed, and leaves the existing plugin in place.
+16. After launching, OBS ends up in front without a flashing taskbar icon, even if an app takes the focus as it starts. Switching to another program during that time is not undone.

@@ -5,6 +5,8 @@
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QTimer>
+#include <QWidget>
+#include <obs-frontend-api.h>
 #include <obs-module.h>
 #include <windows.h>
 #include <shellapi.h>
@@ -36,6 +38,7 @@ struct LaunchedProgram {
 };
 
 std::vector<LaunchedProgram> launchedPrograms;
+std::set<DWORD> activatedStoreApps; // includes ones that were already running
 std::unique_ptr<QObject> launchContext;
 std::unique_ptr<QObject> minimizeContext;
 bool launchPending = false;
@@ -365,6 +368,7 @@ bool LaunchProgram(const Program &program, const std::vector<PROCESSENTRY32W> &e
 			     program.executable.c_str(), static_cast<unsigned long>(activated));
 			return false;
 		}
+		activatedStoreApps.insert(processId);
 
 		Handle process(OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
 					   processId));
@@ -459,6 +463,47 @@ bool LaunchProgram(const Program &program, const std::vector<PROCESSENTRY32W> &e
 	return true;
 }
 
+bool StartedHere(HWND window)
+{
+	return std::any_of(launchedPrograms.begin(), launchedPrograms.end(),
+			   [window](const LaunchedProgram &program) {
+				   return IsAppWindow(window, GetProcessId(program.process.get()), program.job.get());
+			   }) ||
+	       std::any_of(activatedStoreApps.begin(), activatedStoreApps.end(),
+			   [window](DWORD processId) { return IsAppWindow(window, processId, nullptr); });
+}
+
+// Takes the focus back from apps this plugin started, but not from anything the user switched to.
+void RefocusObs()
+{
+	const auto *mainWindow = static_cast<QWidget *>(obs_frontend_get_main_window());
+	const auto obs = reinterpret_cast<HWND>(mainWindow->winId());
+	const HWND front = GetForegroundWindow();
+	if (!IsWindowVisible(obs) || IsIconic(obs) || (front && !StartedHere(front)))
+		return;
+
+	// Windows only flashes the taskbar icon unless we share input with the window that has the focus.
+	const DWORD other = front && !IsHungAppWindow(front) ? GetWindowThreadProcessId(front, nullptr) : 0;
+	const bool attached = other && AttachThreadInput(GetCurrentThreadId(), other, TRUE);
+	SetForegroundWindow(obs);
+	if (attached)
+		AttachThreadInput(GetCurrentThreadId(), other, FALSE);
+}
+
+// Apps can show their windows well after they start, so keep watching for 20 seconds.
+void KeepObsInFront()
+{
+	if (!launchContext)
+		launchContext = std::make_unique<QObject>();
+	auto *timer = new QTimer(launchContext.get());
+	QObject::connect(timer, &QTimer::timeout, timer, [timer, ticks = 0]() mutable {
+		RefocusObs();
+		if (++ticks >= 40)
+			timer->deleteLater();
+	});
+	timer->start(500);
+}
+
 bool LaunchBatch(const Loadout &loadout, size_t first, bool delayElapsed)
 {
 	QElapsedTimer timer;
@@ -489,6 +534,9 @@ bool LaunchBatch(const Loadout &loadout, size_t first, bool delayElapsed)
 		if (!LaunchProgram(program, entries))
 			success = false;
 	}
+
+	if (next == loadout.programs.size() && next != 0)
+		KeepObsInFront();
 
 	if (next != first)
 		blog(LOG_INFO, "[Autostarter] Processed %zu entries in loadout '%s' in %lld ms",
