@@ -70,7 +70,8 @@ void onFrontendEvent(obs_frontend_event event, void *)
 {
 	if (event == OBS_FRONTEND_EVENT_FINISHED_LOADING) {
 		QTimer::singleShot(0, startupContext.get(), launchAtStartup);
-	} else if (event == OBS_FRONTEND_EVENT_EXIT) {
+		// Not EVENT_EXIT: that comes after OBS clears its scenes, and a crash there would leave apps open.
+	} else if (event == OBS_FRONTEND_EVENT_SCRIPTING_SHUTDOWN) {
 		obs_frontend_remove_event_callback(onFrontendEvent, nullptr);
 		frontendCallbackRegistered = false;
 		startupContext.reset();
