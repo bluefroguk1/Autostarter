@@ -150,6 +150,8 @@ try {
                    delaySeconds = 0; autoclose = $true; minimized = $false },
                 @{ path = $Apps; executable = 'marker-d.exe'; arguments = "--name D --out `"$Out`""
                    delaySeconds = 0; autoclose = $false; minimized = $true },
+                @{ path = $Apps; executable = 'marker-a.exe'; arguments = "--name F --out `"$Out`""
+                   delaySeconds = 0; autoclose = $true; minimized = $false; startBeforeObs = $true },
                 # Same program as D with other arguments: must start as well
                 @{ path = $Apps; executable = 'marker-d.exe'; arguments = "--name E --out `"$Out`""
                    delaySeconds = 0; autoclose = $true; minimized = $false }
@@ -161,7 +163,7 @@ try {
     # --- 5. Run OBS --------------------------------------------------------
     $obs = Start-Process -FilePath $ObsExe -WorkingDirectory (Split-Path $ObsExe) -PassThru `
         -ArgumentList '--autostarter', $LoadoutName, '--disable-shutdown-check'
-    $names = 'A', 'A-child', 'B', 'C', 'D', 'E'
+    $names = 'A', 'A-child', 'B', 'C', 'D', 'E', 'F'
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline -and ($names | Where-Object { -not (Test-Path (Join-Path $Out "$_.json")) })) {
         Start-Sleep -Milliseconds 500
@@ -180,6 +182,10 @@ try {
         Check 'Quoted argument kept as one argument' ($m.B.args -contains 'two words') ($m.B.args -join ' | ')
         Check 'Plain argument passed' ($m.B.args -contains '--flag=x')
         Check 'Working directory is app folder' ($m.B.cwd.TrimEnd('\') -ieq $DirB) $m.B.cwd
+    }
+    if ($m.F -and $m.A) {
+        $lead = ([datetime]$m.A.time - [datetime]$m.F.time).TotalSeconds
+        Check 'F starts before OBS finishes loading' ($lead -ge 4.5) ("{0:N1} s before A" -f $lead)
     }
     if ($m.A -and $m.B) {
         $gap = ([datetime]$m.B.time - [datetime]$m.A.time).TotalSeconds
@@ -204,7 +210,7 @@ try {
     if (-not $closed) { Stop-Process -Id $obs.Id -Force }
     Start-Sleep -Seconds 3
 
-    foreach ($name in 'A', 'A-child', 'B', 'C', 'E') {
+    foreach ($name in 'A', 'A-child', 'B', 'C', 'E', 'F') {
         if ($m[$name]) {
             $alive = [bool](Get-Process -Id $m[$name].pid -ErrorAction SilentlyContinue)
             Check "Auto-closed $name on OBS exit" (-not $alive)

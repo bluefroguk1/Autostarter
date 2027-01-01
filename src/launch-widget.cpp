@@ -59,7 +59,8 @@ void LaunchWidget::onLaunchClicked()
     config.currentLoadout = loadoutCombo->currentText().toStdString();
     config.Save();
     // Launch the applications
-    AutoStarter::LaunchPrograms(loadoutCombo->currentText().toStdString());
+    AutoStarter::LaunchPrograms(loadoutCombo->currentText().toStdString(),
+        config.refreshBrowserSources);
     accept();
 }
 

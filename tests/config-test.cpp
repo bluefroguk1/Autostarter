@@ -18,10 +18,11 @@ struct ConfigTest {
 		saved.enabled = true;
 		saved.askToLaunch = false;
 		saved.autoclose = true;
+		saved.refreshBrowserSources = true;
 		saved.currentLoadout = "Str\xC3\xA9" "am";
 		saved.loadouts = {{"Empty", {}},
 				  {"Str\xC3\xA9" "am",
-				   {{"C:/Space Dir", "app.exe", true, false, 5, "--profile \"My Profile\""},
+				   {{"C:/Space Dir", "app.exe", true, false, 5, "--profile \"My Profile\"", true},
 				    {"shell:AppsFolder", "Package!App"}}}};
 
 		PluginConfig loaded;
@@ -30,6 +31,7 @@ struct ConfigTest {
 		check(loaded.enabled, "enabled");
 		check(!loaded.askToLaunch, "askToLaunch");
 		check(loaded.autoclose, "autoclose");
+		check(loaded.refreshBrowserSources, "refreshBrowserSources");
 		check(loaded.currentLoadout == saved.currentLoadout, "currentLoadout");
 		check(loaded.loadouts.size() == 2, "number of loadouts");
 		if (failures)
@@ -50,6 +52,7 @@ struct ConfigTest {
 			check(a.autoclose == b.autoclose, "program autoclose");
 			check(a.delaySeconds == b.delaySeconds, "delaySeconds");
 			check(a.arguments == b.arguments, "arguments");
+			check(a.startBeforeObs == b.startBeforeObs, "startBeforeObs");
 		}
 
 		// Out of range delays from a hand-edited file are limited.

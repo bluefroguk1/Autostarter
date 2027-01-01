@@ -45,6 +45,29 @@ bool launchPending = false;
 
 // shortcut: closing apps blocks the OBS window for up to this long, make it asynchronous if that becomes a problem.
 constexpr ULONGLONG kCloseTimeoutMs = 5000;
+// shortcut: fixed waits for a started app to get ready, make them settings if an app needs longer.
+constexpr DWORD kEarlyStartWaitMs = 5000;
+constexpr int kBrowserRefreshWaitMs = 5000;
+
+// Same as clicking "Refresh cache of current page" on every browser source.
+void RefreshBrowserSources()
+{
+	int refreshed = 0;
+	obs_enum_sources(
+		[](void *count, obs_source_t *source) {
+			if (strcmp(obs_source_get_unversioned_id(source), "browser_source") != 0)
+				return true;
+			obs_properties_t *properties = obs_source_properties(source);
+			if (obs_property_t *button = obs_properties_get(properties, "refreshnocache")) {
+				obs_property_button_clicked(button, source);
+				++*static_cast<int *>(count);
+			}
+			obs_properties_destroy(properties);
+			return true;
+		},
+		&refreshed);
+	blog(LOG_INFO, "[Autostarter] Refreshed %d browser sources", refreshed);
+}
 
 std::wstring NativePath(const QString &path)
 {
@@ -504,7 +527,7 @@ void KeepObsInFront()
 	timer->start(500);
 }
 
-bool LaunchBatch(const Loadout &loadout, size_t first, bool delayElapsed)
+bool LaunchBatch(const Loadout &loadout, size_t first, bool delayElapsed, bool refreshBrowsers)
 {
 	QElapsedTimer timer;
 	timer.start();
@@ -520,9 +543,9 @@ bool LaunchBatch(const Loadout &loadout, size_t first, bool delayElapsed)
 				launchContext = std::make_unique<QObject>();
 			launchPending = true;
 			QTimer::singleShot(program.delaySeconds * 1000, Qt::PreciseTimer, launchContext.get(),
-					   [loadout, next] {
+					   [loadout, next, refreshBrowsers] {
 						   launchPending = false;
-						   LaunchBatch(loadout, next, true);
+						   LaunchBatch(loadout, next, true, refreshBrowsers);
 					   });
 			break;
 		}
@@ -541,11 +564,17 @@ bool LaunchBatch(const Loadout &loadout, size_t first, bool delayElapsed)
 	if (next != first)
 		blog(LOG_INFO, "[Autostarter] Processed %zu entries in loadout '%s' in %lld ms",
 		     next - first, loadout.name.c_str(), static_cast<long long>(timer.elapsed()));
+
+	if (refreshBrowsers && next == loadout.programs.size()) {
+		if (!launchContext)
+			launchContext = std::make_unique<QObject>();
+		QTimer::singleShot(kBrowserRefreshWaitMs, launchContext.get(), RefreshBrowserSources);
+	}
 	return success;
 }
 } // namespace
 
-bool AutoStarter::LaunchPrograms(const std::string &loadoutName)
+bool AutoStarter::LaunchPrograms(const std::string &loadoutName, bool refreshBrowsers)
 {
 	auto &config = PluginConfig::Get();
 	const auto &name = loadoutName.empty() ? config.currentLoadout : loadoutName;
@@ -555,16 +584,36 @@ bool AutoStarter::LaunchPrograms(const std::string &loadoutName)
 		return false;
 	}
 
-	return LaunchPrograms(*loadout);
+	return LaunchPrograms(*loadout, refreshBrowsers);
 }
 
-bool AutoStarter::LaunchPrograms(const Loadout &loadout)
+bool AutoStarter::LaunchPrograms(const Loadout &loadout, bool refreshBrowsers)
 {
 	if (launchPending) {
 		blog(LOG_WARNING, "[Autostarter] A launch sequence is already in progress");
 		return false;
 	}
-	return LaunchBatch(loadout, 0, false);
+	return LaunchBatch(loadout, 0, false, refreshBrowsers);
+}
+
+void AutoStarter::LaunchEarlyPrograms(const std::string &loadoutName)
+{
+	const auto *loadout = PluginConfig::Get().GetLoadout(loadoutName);
+	if (!loadout)
+		return; // launchAtStartup reports a missing loadout
+
+	const auto entries = SnapshotProcesses();
+	const auto before = launchedPrograms.size();
+	for (const auto &program : loadout->programs) {
+		if (program.startBeforeObs)
+			LaunchProgram(program, entries);
+	}
+
+	// Nothing to wait for if the apps were already running.
+	if (launchedPrograms.size() > before) {
+		blog(LOG_INFO, "[Autostarter] Waiting %lu ms before OBS loads its sources", kEarlyStartWaitMs);
+		Sleep(kEarlyStartWaitMs);
+	}
 }
 
 bool AutoStarter::QuitPrograms(bool automatic)

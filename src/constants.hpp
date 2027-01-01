@@ -14,7 +14,7 @@ namespace Constants {
     inline const std::string GITHUB_URL = "https://github.com/DaviBe92/Autostarter";
 
     // Window properties
-    inline const int DEFAULT_WINDOW_WIDTH = 760;
+    inline const int DEFAULT_WINDOW_WIDTH = 860;
     inline const int DEFAULT_WINDOW_HEIGHT = 560;
 
     // UI text

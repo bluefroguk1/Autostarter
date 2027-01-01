@@ -95,6 +95,12 @@ bool obs_module_load()
 	}
 
 	PluginConfig::Get().Load();
+	// Sources load after the modules, so apps started here are up before any browser source.
+	const auto &config = PluginConfig::Get();
+	if (!commandLineLoadout.empty())
+		AutoStarter::LaunchEarlyPrograms(commandLineLoadout);
+	else if (config.enabled)
+		AutoStarter::LaunchEarlyPrograms(config.currentLoadout);
 	obs_frontend_add_tools_menu_item(
 		"Autostarter", [](void *) { SettingsWidget::ShowSettings(); }, nullptr);
 

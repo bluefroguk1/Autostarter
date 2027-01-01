@@ -13,6 +13,7 @@ QJsonObject PluginConfig::ToJson() const
 	json["currentLoadout"] = QString::fromStdString(currentLoadout);
 	json["askToLaunch"] = askToLaunch;
 	json["autoclose"] = autoclose;
+	json["refreshBrowserSources"] = refreshBrowserSources;
 
 	// Serialize loadouts array
 	QJsonArray loadoutsArray;
@@ -33,6 +34,7 @@ QJsonObject PluginConfig::ToJson() const
 			programObj["autoclose"] = program.autoclose;
 			programObj["delaySeconds"] = program.delaySeconds;
 			programObj["arguments"] = QString::fromStdString(program.arguments);
+			programObj["startBeforeObs"] = program.startBeforeObs;
 			programsArray.append(programObj);
 		}
 		loadoutObj["programs"] = programsArray;
@@ -55,6 +57,7 @@ void PluginConfig::FromJson(const QJsonObject &json)
 	currentLoadout = json["currentLoadout"].toString().toStdString();
 	askToLaunch = json["askToLaunch"].toBool(true);
 	autoclose = json["autoclose"].toBool(false);
+	refreshBrowserSources = json["refreshBrowserSources"].toBool(false);
 
 	// Parse loadouts array
 	loadouts.clear();
@@ -77,6 +80,7 @@ void PluginConfig::FromJson(const QJsonObject &json)
 			program.autoclose = programObj["autoclose"].toBool(true);
 			program.delaySeconds = std::clamp(programObj["delaySeconds"].toInt(), 0, 3600);
 			program.arguments = programObj["arguments"].toString().toStdString();
+			program.startBeforeObs = programObj["startBeforeObs"].toBool(false);
 			loadout.programs.push_back(program);
 		}
 

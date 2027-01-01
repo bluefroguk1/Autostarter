@@ -24,6 +24,7 @@ public:
 	 * @param parent Parent widget pointer.
 	 */
 	ProgramListItem(const QString &path, const Program &program, QWidget *parent = nullptr);
+	QCheckBox *beforeObsBox;
 	QCheckBox *minimizedBox;
 	QCheckBox *autocloseBox;
 	QSpinBox *delayBox;
@@ -64,6 +65,7 @@ private:
 	QListWidget *programsList;
 	QCheckBox *askToLaunchCheckbox;
 	QCheckBox *autocloseCheckbox;
+	QCheckBox *refreshCheckbox;
 
 	/**
 	 * @brief Updates the program list according to the selected loadout.

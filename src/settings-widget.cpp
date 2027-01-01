@@ -280,6 +280,14 @@ ProgramListItem::ProgramListItem(const QString &path, const Program &program,
 	if (!closable)
 		autocloseBox->setToolTip("Auto-close is not available for this type of app");
 
+	// Only executables can be recognised as running, which stops the normal launch opening them twice.
+	beforeObsBox = new QCheckBox("Before OBS", this);
+	beforeObsBox->setLayoutDirection(Qt::RightToLeft);
+	beforeObsBox->setChecked(program.startBeforeObs && trackable);
+	beforeObsBox->setEnabled(trackable);
+	beforeObsBox->setToolTip(trackable ? "Start before OBS loads its sources, without asking. OBS waits 5 seconds."
+					   : "Starting before OBS is not available for this type of app");
+
 	auto *delayLabel = new QLabel("Delay", this);
 	delayBox = new QSpinBox(this);
 	delayBox->setRange(0, 3600);
@@ -310,6 +318,7 @@ ProgramListItem::ProgramListItem(const QString &path, const Program &program,
 
 	layout->addWidget(iconLabel);
 	layout->addWidget(pathLabel, 1);
+	layout->addWidget(beforeObsBox);
 	layout->addWidget(minimizedBox);
 	layout->addWidget(autocloseBox);
 	layout->addWidget(delayLabel);
@@ -407,6 +416,9 @@ SettingsWidget::SettingsWidget(QWidget *parent) : QWidget(parent)
 	checkboxLayout->addStretch();
 	mainLayout->addLayout(checkboxLayout);
 
+	refreshCheckbox = new QCheckBox("Refresh browser sources after launching from the prompt", this);
+	mainLayout->addWidget(refreshCheckbox, 0, Qt::AlignHCenter);
+
 	mainLayout->addSpacing(10);
 
 	auto launchLayout = new QHBoxLayout();
@@ -448,6 +460,7 @@ SettingsWidget::SettingsWidget(QWidget *parent) : QWidget(parent)
 	enableCheckbox->setChecked(config.enabled);
 	askToLaunchCheckbox->setChecked(config.askToLaunch);
 	autocloseCheckbox->setChecked(config.autoclose);
+	refreshCheckbox->setChecked(config.refreshBrowserSources);
 
 	loadoutCombo->setCurrentText(QString::fromStdString(config.currentLoadout));
 	UpdateProgramList();
@@ -494,6 +507,7 @@ bool SettingsWidget::saveSettings()
 	draft.enabled = enableCheckbox->isChecked();
 	draft.askToLaunch = askToLaunchCheckbox->isChecked();
 	draft.autoclose = autocloseCheckbox->isChecked();
+	draft.refreshBrowserSources = refreshCheckbox->isChecked();
 	draft.currentLoadout = loadoutCombo->currentText().toStdString();
 	if (!draft.Save()) {
 		QMessageBox::warning(this, "Autostarter", "The settings could not be saved.");
@@ -504,6 +518,7 @@ bool SettingsWidget::saveSettings()
 	config.enabled = draft.enabled;
 	config.askToLaunch = draft.askToLaunch;
 	config.autoclose = draft.autoclose;
+	config.refreshBrowserSources = draft.refreshBrowserSources;
 	config.currentLoadout = draft.currentLoadout;
 	config.loadouts = draft.loadouts;
 	savedSnapshot = snapshot();
@@ -520,7 +535,8 @@ QString SettingsWidget::snapshot() const
 {
 	QStringList parts;
 	parts << (enableCheckbox->isChecked() ? "1" : "0") << (askToLaunchCheckbox->isChecked() ? "1" : "0")
-	      << (autocloseCheckbox->isChecked() ? "1" : "0") << loadoutCombo->currentText();
+	      << (autocloseCheckbox->isChecked() ? "1" : "0") << loadoutCombo->currentText()
+	      << (refreshCheckbox->isChecked() ? "1" : "0");
 	for (const auto &loadout : draft.loadouts) {
 		parts << QString::fromStdString("L:" + loadout.name);
 		for (const auto &program : loadout.programs) {
@@ -528,7 +544,7 @@ QString SettingsWidget::snapshot() const
 					     QString::fromStdString(program.executable),
 					     QString::fromStdString(program.arguments),
 					     program.minimized ? "1" : "0", program.autoclose ? "1" : "0",
-					     QString::number(program.delaySeconds)}
+					     QString::number(program.delaySeconds), program.startBeforeObs ? "1" : "0"}
 					 .join(QChar(0x1f));
 		}
 	}
@@ -739,6 +755,8 @@ void SettingsWidget::UpdateProgramList()
 			const auto editProgram = [this, name = loadout->name, index]() -> Program & {
 				return draft.GetLoadout(name)->programs[index];
 			};
+			connect(widget->beforeObsBox, &QCheckBox::toggled, widget,
+				[editProgram](bool value) { editProgram().startBeforeObs = value; });
 			connect(widget->minimizedBox, &QCheckBox::toggled, widget,
 				[editProgram](bool value) { editProgram().minimized = value; });
 			connect(widget->autocloseBox, &QCheckBox::toggled, widget,

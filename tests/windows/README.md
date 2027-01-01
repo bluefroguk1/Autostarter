@@ -38,6 +38,7 @@ The script exits with code 0 when every check passes. If you run `Package-Window
 | Paths | An app in a folder whose name has a space and a non-ASCII character starts with the right working directory |
 | Shortcuts | A `.lnk` resolves to its target, keeps its working directory, and user arguments follow the shortcut's own |
 | Same app twice | One program listed twice with different arguments starts twice |
+| Before OBS | An app ticked **Before OBS** starts at least 5 s ahead of the others |
 | Auto-close | Apps, and a child process one of them starts, are closed when OBS exits normally |
 | Per-app opt-out | An app with Auto-close unticked keeps running |
 | Log | The OBS log shows the module initialized and no launch failures |
@@ -62,3 +63,5 @@ These need the settings window, so they are not automated:
 14. With invalid JSON in `config.json`, OBS starts with a Default loadout and `config.json.bad` holds the old content.
 15. The installer refuses to run when OBS 32 or older is installed, and leaves the existing plugin in place.
 16. After launching, OBS ends up in front without a flashing taskbar icon, even if an app takes the focus as it starts. Switching to another program during that time is not undone.
+17. With Slime2 ticked **Before OBS**, restarting OBS shows no "OBS Browser Detected" warning and its overlays load.
+18. With **Refresh browser sources** and **Ask on launch** ticked, **Launch** reloads the browser sources after 5 seconds.

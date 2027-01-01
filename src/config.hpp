@@ -15,6 +15,7 @@ struct Program {
     bool autoclose = true;   ///< Whether the program follows the global shutdown setting
     int delaySeconds = 0;   ///< Delay before launching this program
     std::string arguments;  ///< Optional Windows command-line arguments
+    bool startBeforeObs = false; ///< Whether to start before OBS loads its sources
 };
 
 /**
@@ -38,6 +39,7 @@ public:
     std::vector<Loadout> loadouts;  ///< List of all available loadouts
     bool askToLaunch = true;        ///< Whether to ask before launching programs
     bool autoclose = false;         ///< Whether to close programs when OBS exits
+    bool refreshBrowserSources = false; ///< Whether to refresh browser sources after a launch from the prompt
 
     /**
      * @brief Retrieves the singleton instance of PluginConfig.
