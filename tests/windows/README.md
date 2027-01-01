@@ -38,7 +38,7 @@ The script exits with code 0 when every check passes. If you run `Package-Window
 | Paths | An app in a folder whose name has a space and a non-ASCII character starts with the right working directory |
 | Shortcuts | A `.lnk` resolves to its target, keeps its working directory, and user arguments follow the shortcut's own |
 | Same app twice | One program listed twice with different arguments starts twice |
-| Before OBS | An app ticked **Before OBS** starts at least 5 s ahead of the others |
+| Before OBS | An app ticked **Before OBS** starts ahead of the others, and OBS continues as soon as it listens on a port |
 | Auto-close | Apps, and a child process one of them starts, are closed when OBS exits normally |
 | Per-app opt-out | An app with Auto-close unticked keeps running |
 | Log | The OBS log shows the module initialized and no launch failures |

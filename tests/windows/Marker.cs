@@ -1,10 +1,13 @@
 // Test helper launched by Test-Autostarter.ps1. Records how it was started, then waits to be closed.
 //   --name <id>    marker name (writes <out>\<id>.json)
 //   --out <dir>    output directory
+//   --listen       open a local port, like an app with a server
 //   --spawn-child  start a copy of itself so child-process cleanup can be checked
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
@@ -28,6 +31,7 @@ static class Marker
 	{
 		string name = null, outDir = null;
 		bool spawnChild = false;
+		bool listen = false;
 		for (int i = 0; i < args.Length; i++) {
 			if (args[i] == "--name" && i + 1 < args.Length)
 				name = args[++i];
@@ -35,9 +39,14 @@ static class Marker
 				outDir = args[++i];
 			else if (args[i] == "--spawn-child")
 				spawnChild = true;
+			else if (args[i] == "--listen")
+				listen = true;
 		}
 		if (name == null || outDir == null)
 			return 2;
+
+		if (listen)
+			new TcpListener(IPAddress.Loopback, 0).Start();
 
 		string exe = Process.GetCurrentProcess().MainModule.FileName;
 		if (spawnChild) {

@@ -150,7 +150,7 @@ try {
                    delaySeconds = 0; autoclose = $true; minimized = $false },
                 @{ path = $Apps; executable = 'marker-d.exe'; arguments = "--name D --out `"$Out`""
                    delaySeconds = 0; autoclose = $false; minimized = $true },
-                @{ path = $Apps; executable = 'marker-a.exe'; arguments = "--name F --out `"$Out`""
+                @{ path = $Apps; executable = 'marker-a.exe'; arguments = "--name F --out `"$Out`" --listen"
                    delaySeconds = 0; autoclose = $true; minimized = $false; startBeforeObs = $true },
                 # Same program as D with other arguments: must start as well
                 @{ path = $Apps; executable = 'marker-d.exe'; arguments = "--name E --out `"$Out`""
@@ -185,7 +185,7 @@ try {
     }
     if ($m.F -and $m.A) {
         $lead = ([datetime]$m.A.time - [datetime]$m.F.time).TotalSeconds
-        Check 'F starts before OBS finishes loading' ($lead -ge 4.5) ("{0:N1} s before A" -f $lead)
+        Check 'F starts before OBS finishes loading' ($lead -gt 0) ("{0:N1} s before A" -f $lead)
     }
     if ($m.A -and $m.B) {
         $gap = ([datetime]$m.B.time - [datetime]$m.A.time).TotalSeconds
@@ -226,6 +226,8 @@ try {
     if ($log) {
         $lines = Select-String -Path $log.FullName -Pattern 'autostarter' -SimpleMatch
         Check 'Log: module initialized' ([bool]($lines | Where-Object Line -match 'Module initialized')) $log.Name
+        $ready = $lines | Where-Object Line -match 'Apps ready after (\d+) ms' | Select-Object -First 1
+        Check 'Log: OBS continued once F was listening' ($ready.Line -match 'after (\d+) ms' -and [int]$Matches[1] -lt 4500) $ready.Line
         Check 'Log: no launch failures' (-not ($lines | Where-Object Line -match 'Could not (launch|open|resume)'))
         Write-Host "`nAutostarter lines in $($log.FullName):"
         $lines | ForEach-Object { Write-Host "  $($_.Line)" }

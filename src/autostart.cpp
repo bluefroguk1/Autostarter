@@ -8,7 +8,10 @@
 #include <QWidget>
 #include <obs-frontend-api.h>
 #include <obs-module.h>
+#include <winsock2.h> // must come before windows.h
+#include <ws2tcpip.h>
 #include <windows.h>
+#include <iphlpapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
@@ -45,7 +48,7 @@ bool launchPending = false;
 
 // shortcut: closing apps blocks the OBS window for up to this long, make it asynchronous if that becomes a problem.
 constexpr ULONGLONG kCloseTimeoutMs = 5000;
-// shortcut: fixed waits for a started app to get ready, make them settings if an app needs longer.
+// shortcut: fixed limits for a started app to get ready, make them settings if an app needs longer.
 constexpr DWORD kEarlyStartWaitMs = 5000;
 constexpr int kBrowserRefreshWaitMs = 5000;
 
@@ -486,6 +489,57 @@ bool LaunchProgram(const Program &program, const std::vector<PROCESSENTRY32W> &e
 	return true;
 }
 
+// The ids of the processes that are listening on a TCP port of this address family.
+template<typename Table> void AddListeners(ULONG family, std::set<DWORD> &processIds)
+{
+	std::vector<char> buffer;
+	DWORD size = 0;
+	DWORD result = ERROR_INSUFFICIENT_BUFFER;
+	// The table can grow between asking for its size and reading it.
+	for (int attempt = 0; attempt < 3 && result == ERROR_INSUFFICIENT_BUFFER; ++attempt) {
+		buffer.resize(size);
+		result = GetExtendedTcpTable(buffer.empty() ? nullptr : buffer.data(), &size, FALSE, family,
+					     TCP_TABLE_OWNER_PID_LISTENER, 0);
+	}
+	if (result != NO_ERROR || buffer.empty())
+		return;
+
+	const auto *table = reinterpret_cast<const Table *>(buffer.data());
+	for (DWORD i = 0; i < table->dwNumEntries; ++i)
+		processIds.insert(table->table[i].dwOwningPid);
+}
+
+// An app with a local server, like an overlay app, is ready once it accepts connections.
+bool IsListening(const LaunchedProgram &program, const std::set<DWORD> &listeners)
+{
+	return std::any_of(listeners.begin(), listeners.end(), [&program](DWORD processId) {
+		if (!program.job)
+			return processId == GetProcessId(program.process.get());
+		Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId));
+		BOOL inJob = FALSE;
+		return process && IsProcessInJob(process.get(), program.job.get(), &inJob) && inJob;
+	});
+}
+
+// Waits until the programs from this index on are listening or have exited, up to the limit.
+void WaitUntilReady(size_t first)
+{
+	const ULONGLONG start = GetTickCount64();
+	bool ready = false;
+	while (!ready && GetTickCount64() - start < kEarlyStartWaitMs) {
+		Sleep(100);
+		std::set<DWORD> listeners;
+		AddListeners<MIB_TCPTABLE_OWNER_PID>(AF_INET, listeners);
+		AddListeners<MIB_TCP6TABLE_OWNER_PID>(AF_INET6, listeners);
+		ready = std::all_of(launchedPrograms.begin() + first, launchedPrograms.end(),
+				    [&listeners](const LaunchedProgram &program) {
+					    return !IsActive(program) || IsListening(program, listeners);
+				    });
+	}
+	blog(LOG_INFO, "[Autostarter] %s after %llu ms, letting OBS load its sources",
+	     ready ? "Apps ready" : "Gave up waiting", GetTickCount64() - start);
+}
+
 bool StartedHere(HWND window)
 {
 	return std::any_of(launchedPrograms.begin(), launchedPrograms.end(),
@@ -610,10 +664,8 @@ void AutoStarter::LaunchEarlyPrograms(const std::string &loadoutName)
 	}
 
 	// Nothing to wait for if the apps were already running.
-	if (launchedPrograms.size() > before) {
-		blog(LOG_INFO, "[Autostarter] Waiting %lu ms before OBS loads its sources", kEarlyStartWaitMs);
-		Sleep(kEarlyStartWaitMs);
-	}
+	if (launchedPrograms.size() > before)
+		WaitUntilReady(before);
 }
 
 bool AutoStarter::QuitPrograms(bool automatic)

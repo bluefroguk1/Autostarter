@@ -285,7 +285,7 @@ ProgramListItem::ProgramListItem(const QString &path, const Program &program,
 	beforeObsBox->setLayoutDirection(Qt::RightToLeft);
 	beforeObsBox->setChecked(program.startBeforeObs && trackable);
 	beforeObsBox->setEnabled(trackable);
-	beforeObsBox->setToolTip(trackable ? "Start before OBS loads its sources, without asking. OBS waits 5 seconds."
+	beforeObsBox->setToolTip(trackable ? "Start before OBS loads its sources, without asking. OBS waits up to 5 seconds."
 					   : "Starting before OBS is not available for this type of app");
 
 	auto *delayLabel = new QLabel("Delay", this);
